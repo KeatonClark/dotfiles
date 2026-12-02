@@ -1,25 +1,20 @@
 {
   inputs,
-  lib,
   ...
 }:
 {
-  options.flake.factory = lib.mkOption {
-    type = lib.types.attrsOf lib.types.unspecified;
-    default = { };
-  };
   config = {
     flake.nixosConfigurations.hardtack = inputs.nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = with inputs.self; [
         inputs.wsl.nixosModules.wsl
         inputs.home-manager.nixosModules.home-manager
-        (factory.dev {
+        (moduleBuilders.nixos.developer {
           username = "kc";
-          git_name = "Keaton Clark";
-          git_email = "keaton.clark@horiba.com";
+          fullName = "Keaton Clark";
+          email = "root@keatonclark.dev";
+          isAdmin = true;
         })
-        (factory.admin { username = "kc"; })
         ({ ... }: {
           config = {
             system = {
@@ -36,6 +31,7 @@
             ];
             wsl = {
               enable = true;
+              defaultUser = "kc";
               usbip = {
                 enable = true;
               };

@@ -1,18 +1,19 @@
-{ inputs, ... }:
+{ inputs, config, ... }:
 {
-  flake.factory.dev =
+  flake.moduleBuilders.nixos.developer =
     {
       username,
-      git_name,
-      git_email,
+      fullName,
+      email,
+      isAdmin ? false,
     }:
-    { pkgs, ... }: {
+    { pkgs, lib, ... }: {
       config = {
         programs.zsh.enable = true;
         users.users.${username} = {
-          initialPassword = "password";
           isNormalUser = true;
           shell = pkgs.zsh;
+          extraGroups = if isAdmin then [ "wheel" ] else [ ];
         };
         home-manager.users.${username} = {
           programs = {
@@ -21,15 +22,17 @@
           };
           home.packages = with pkgs; [
             socat
+            htop
+            nmap
           ];
           imports = with inputs.self.modules.homeManager; [
             tmux
             zsh
-            (inputs.self.factory.git {
-              name = git_name;
-              email = git_email;
-            })
             mariner
+            (inputs.self.moduleBuilders.homeManager.git {
+              name = fullName;
+              email = email;
+            })
           ];
         };
       };

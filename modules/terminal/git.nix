@@ -1,6 +1,6 @@
 { ... }:
 {
-  flake.factory.git =
+  flake.moduleBuilders.homeManager.git =
     {
       email,
       name,
