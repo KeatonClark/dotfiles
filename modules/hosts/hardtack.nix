@@ -32,6 +32,7 @@
             wsl = {
               enable = true;
               defaultUser = "kc";
+              ssh-agent.enable = true;
               usbip = {
                 enable = true;
               };
