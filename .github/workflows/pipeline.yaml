@@ -35,7 +35,7 @@ jobs:
         run: nix build .\#nixosConfigurations.hardtack.config.system.build.toplevel
 
       - name: Build hardtack tarball
-        run: sudo nix run .\#nixosConfigurations.hardtack.config.system.build.tarballBuilder 
+        run: nix run .\#nixosConfigurations.hardtack.config.system.build.tarballBuilder && sudo ./result/bin/nixos-wsl-tarball-builder
 
       - uses: actions/upload-artifact@v7
         with:

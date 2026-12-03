@@ -6,6 +6,7 @@
       fullName,
       email,
       isAdmin ? false,
+      publicKey ? null,
     }:
     { pkgs, lib, ... }: {
       config = {
@@ -30,8 +31,8 @@
             zsh
             mariner
             (inputs.self.moduleBuilders.homeManager.git {
+              inherit publicKey email;
               name = fullName;
-              email = email;
             })
           ];
         };

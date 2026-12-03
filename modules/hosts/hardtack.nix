@@ -14,6 +14,7 @@
           fullName = "Keaton Clark";
           email = "root@keatonclark.dev";
           isAdmin = true;
+          publicKey = builtins.replaceStrings ["\n"] [""] (builtins.readFile ../../assets/id_ed25519.pub);
         })
         ({ ... }: {
           config = {
