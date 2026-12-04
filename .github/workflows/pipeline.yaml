@@ -23,7 +23,7 @@ jobs:
       - name: Check format
         run: nix fmt -- --ci
 
-  build-mariner:
+  NixOS Configuration Mariner:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +34,7 @@ jobs:
       - name: Build mariner x86_64-linux
         run: nix build .#packages.x86_64-linux.mariner
 
-  build-hardtack:
+  NixOS Configuration Hardtack:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +54,7 @@ jobs:
           archive: false
           if-no-files-found: error
 
-  build-harbourmaster:
+  NixOS Configuration Harbourmaster:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
