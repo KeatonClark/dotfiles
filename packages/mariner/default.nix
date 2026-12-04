@@ -1,5 +1,6 @@
 {
   inputs,
+  self,
   ...
 }:
 {
@@ -8,7 +9,7 @@
       inputs.nixvim.homeModules.nixvim
     ];
     programs.nixvim = {
-      imports = with inputs.self.modules.nixvim; [
+      imports = with self.modules.nixvim; [
         mariner
       ];
       config = {
@@ -47,7 +48,7 @@
   };
   perSystem = { pkgs, system, ... }: {
     packages.mariner = inputs.nixvim.legacyPackages.${system}.makeNixvimWithModule {
-      module = inputs.self.modules.nixvim.mariner;
+      module = self.modules.nixvim.mariner;
     };
   };
 }
