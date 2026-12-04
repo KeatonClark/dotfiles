@@ -43,6 +43,14 @@ jobs:
           archive: false
           if-no-files-found: error
 
+  build-harbourmaster:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: wimpysworld/nothing-but-nix@main
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+
       - name: Build harbourmaster tarball
         run: nix build .\#nixosConfigurations.harbourmaster.config.system.build.image
 
