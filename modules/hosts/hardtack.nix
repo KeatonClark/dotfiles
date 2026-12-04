@@ -56,6 +56,6 @@
     modules = with self.modules.nixos; [
       hardtack
     ];
-  
+
   };
 }
