@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  checks:
+  Checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +23,7 @@ jobs:
       - name: Check format
         run: nix fmt -- --ci
 
-  NixOS Configuration Mariner:
+  Mariner:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +34,7 @@ jobs:
       - name: Build mariner x86_64-linux
         run: nix build .#packages.x86_64-linux.mariner
 
-  NixOS Configuration Hardtack:
+  Hardtack:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +54,7 @@ jobs:
           archive: false
           if-no-files-found: error
 
-  NixOS Configuration Harbourmaster:
+  Harbourmaster:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
