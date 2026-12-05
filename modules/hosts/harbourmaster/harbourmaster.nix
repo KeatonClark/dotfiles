@@ -15,8 +15,7 @@
     {
       imports = [
         (modulesPath + "/virtualisation/proxmox-image.nix")
-        ./kea.harbourmaster.nix
-        ./bind.harbourmaster.nix
+        ./dnsmasq.harbourmaster.nix
       ];
 
       config = {
