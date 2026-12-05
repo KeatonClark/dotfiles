@@ -15,6 +15,8 @@
     {
       imports = [
         (modulesPath + "/virtualisation/proxmox-image.nix")
+        ./kea.harbourmaster.nix
+        ./bind.harbourmaster.nix
       ];
 
       config = {
@@ -22,18 +24,26 @@
         system.stateVersion = "26.11";
         time.timeZone = "UTC";
 
+        proxmox = {
+          qemuConf = {
+            cores = 4;
+            memory = (1024 * 8);
+            name = config.networking.hostName;
+          };
+          cloudInit.enable = false;
+        };
+
         networking = {
           hostName = "harbourmaster";
           useNetworkd = true;
-          firewall = lib.mkForce {
+          firewall = {
             enable = true;
-            allowedTCPPorts = [ ];
-            allowedTCPPortRanges = [ ];
-            allowedUDPPorts = [ ];
-            allowedUDPPortRanges = [ ];
+            allowedTCPPorts = lib.mkForce [ ];
+            allowedTCPPortRanges = lib.mkForce [ ];
+            allowedUDPPorts = lib.mkForce [ ];
+            allowedUDPPortRanges = lib.mkForce [ ];
             interfaces = {
               lan0 = {
-                allowedUDPPorts = [ 67 ];
                 allowedTCPPorts = [
                   22
                   80
@@ -66,70 +76,13 @@
           };
           "20-lan0" = {
             matchConfig.Name = "lan0";
-            address = [ "192.168.192.1/20" ];
+            address = [ "192.168.192.1/24" ];
             networkConfig = {
               DHCPServer = false;
               IPMasquerade = "ipv4";
             };
             linkConfig.RequiredForOnline = "no";
           };
-        };
-
-        services.prometheus.exporters.kea = {
-          enable = true;
-          port = 9547;
-          listenAddress = "127.0.0.1";
-          controlSocketPaths = [ "/run/kea/dhcp4.sock" ];
-        };
-
-        services.kea.dhcp4 = {
-          enable = true;
-          settings = {
-            interfaces-config.interfaces = [ "lan0" ];
-            lease-database = {
-              type = "memfile";
-              persist = true;
-              name = "/var/lib/kea/dhcp4.leases";
-            };
-            control-socket = {
-              socket-type = "unix";
-              socket-name = "/run/kea/dhcp4.sock";
-            };
-            valid-lifetime = 4000;
-            renew-timer = 1000;
-            rebind-timer = 2000;
-            subnet4 = [
-              {
-                id = 1;
-                subnet = "192.168.192.0/20";
-                pools = [ { pool = "192.168.200.0 - 192.168.200.255"; } ];
-
-                option-data = [
-                  {
-                    name = "routers";
-                    data = "192.168.192.1";
-                  }
-                  {
-                    name = "domain-name-servers";
-                    data = "192.168.192.1, 1.1.1.1";
-                  }
-                  {
-                    name = "domain-name";
-                    data = "internal";
-                  }
-                ];
-              }
-            ];
-          };
-        };
-
-        proxmox = {
-          qemuConf = {
-            cores = 4;
-            memory = (1024 * 8);
-            name = config.networking.hostName;
-          };
-          cloudInit.enable = false;
         };
 
         services.prometheus.exporters.node = {
@@ -151,14 +104,6 @@
               static_configs = [
                 {
                   targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.node.port}" ];
-                }
-              ];
-            }
-            {
-              job_name = "kea";
-              static_configs = [
-                {
-                  targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.kea.port}" ];
                 }
               ];
             }

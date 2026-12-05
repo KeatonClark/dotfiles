@@ -24,7 +24,7 @@
       ];
       imports = [
         inputs.flake-parts.flakeModules.modules
-        (inputs.import-tree [ ./modules ])
+        (inputs.import-tree.filter (file: builtins.match ".+\\..+\\.nix" file == null) ./modules)
         ./packages/mariner
       ];
     };
