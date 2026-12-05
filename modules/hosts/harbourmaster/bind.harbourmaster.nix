@@ -21,6 +21,10 @@ in
   services.bind = {
     enable = true;
     checkConfig = false;
+    listenOn = [
+      "127.0.0.1"
+      "192.168.192.1"
+    ];
     cacheNetworks = [
       "127.0.0.0/8"
       "::1/128"
