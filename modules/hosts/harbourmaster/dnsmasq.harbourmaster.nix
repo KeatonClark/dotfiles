@@ -1,31 +1,16 @@
-{ lib, ... }:
+{ cfg, config, ... }:
 let
-  lanIf = "lan0";
-  lanIp = "192.168.192.1";
-  domain = "internal";
+  hostName = config.networking.hostName;
+  domain = config.networking.domain;
 in
 {
   services.resolved.enable = false;
-  networking.firewall.interfaces.${lanIf} = {
-    allowedUDPPorts = [
-      53
-      67
-    ];
-    allowedTCPPorts = [ 53 ];
-  };
-  networking.hosts = {
-    "127.0.0.2" = lib.mkForce [ ];
-    "192.168.192.1" = [
-      "harbourmaster.internal"
-      "harbourmaster"
-    ];
-  };
   services.dnsmasq = {
     enable = true;
     resolveLocalQueries = true;
 
     settings = {
-      interface = lanIf;
+      interface = builtins.attrNames cfg.vlans;
       bind-interfaces = true;
 
       server = [
@@ -40,19 +25,35 @@ in
       inherit domain;
       local = "/${domain}/";
       expand-hosts = true;
-
-      dhcp-range = [ "192.168.192.100,192.168.192.200,255.255.255.0,12h" ];
-      dhcp-option = [
-        "option:router,${lanIp}"
-        "option:dns-server,${lanIp}"
-        "option:domain-search,${domain}"
-      ];
+      dhcp-range = builtins.map (
+        vlanName:
+        let
+          dhcp = cfg.vlans.${vlanName}.dhcp;
+        in
+        ("set:${vlanName},${dhcp.addrLow},${dhcp.addrHigh},${dhcp.mask},12h")
+      ) (builtins.attrNames cfg.vlans);
+      dhcp-option =
+        builtins.concatLists (
+          builtins.map (
+            vlanName:
+            let
+              vlan = cfg.vlans.${vlanName};
+            in
+            [
+              "tag:${vlanName},option:router,${vlan.ipv4.addr}"
+              "tag:${vlanName},option:dns-server,${vlan.ipv4.addr}"
+            ]
+          ) (builtins.attrNames cfg.vlans)
+        )
+        ++ [
+          "option:domain-search,${domain}"
+        ];
       dhcp-authoritative = true;
 
       no-hosts = true;
-      host-record = [
-        "harbourmaster.internal,harbourmaster,192.168.192.1"
-      ];
+      host-record = builtins.map (vlan: "${hostName}.${domain},${hostName},${vlan.ipv4.addr}") (
+        builtins.attrValues cfg.vlans
+      );
 
       log-queries = true;
       log-dhcp = true;

@@ -4,24 +4,124 @@
   ...
 }:
 {
+  flake.nixosConfigurations.harbourmaster =
+    let
+      cfg = {
+        vlans = {
+          admin = {
+            id = 2;
+            ipv4 = {
+              addr = "192.168.192.1";
+              cidr = 24;
+            };
+            dhcp = {
+              addrLow = "192.168.192.100";
+              addrHigh = "192.168.192.200";
+              mask = "255.255.255.0";
+            };
+          };
+          standard = {
+            id = 4;
+            ipv4 = {
+              addr = "192.168.194.1";
+              cidr = 24;
+            };
+            dhcp = {
+              addrLow = "192.168.194.100";
+              addrHigh = "192.168.194.200";
+              mask = "255.255.255.0";
+            };
+          };
+          vpn = {
+            id = 6;
+            ipv4 = {
+              addr = "192.168.196.1";
+              cidr = 24;
+            };
+            dhcp = {
+              addrLow = "192.168.196.100";
+              addrHigh = "192.168.196.200";
+              mask = "255.255.255.0";
+            };
+          };
+          iot = {
+            id = 8;
+            ipv4 = {
+              addr = "192.168.198.1";
+              cidr = 24;
+            };
+            dhcp = {
+              addrLow = "192.168.198.100";
+              addrHigh = "192.168.198.200";
+              mask = "255.255.255.0";
+            };
+          };
+        };
+        interfaces = {
+          wan = {
+            mac = "a8:b8:e0:06:e2:6b";
+          };
+          lan = {
+            lan0 = {
+              mac = "a8:b8:e0:06:e2:6c";
+              vlans = [ "admin" ];
+              untagged = "admin";
+            };
+            lan1 = {
+              mac = "a8:b8:e0:06:e2:6d";
+              vlans = [
+                "iot"
+                "vpn"
+                "admin"
+                "standard"
+              ];
+              untagged = "iot";
+            };
+            lan2 = {
+              mac = "a8:b8:e0:06:e2:6e";
+              vlans = [
+                "iot"
+                "vpn"
+                "admin"
+                "standard"
+              ];
+              untagged = "iot";
+            };
+          };
+        };
+      };
+    in
+    inputs.nixpkgs.lib.nixosSystem {
+      specialArgs = { inherit cfg; };
+      modules = with self.modules.nixos; [
+        harbourmaster
+      ];
+    };
+
   flake.modules.nixos.harbourmaster =
     {
       config,
       modulesPath,
       lib,
       pkgs,
+      cfg,
       ...
     }:
     {
       imports = [
         (modulesPath + "/virtualisation/proxmox-image.nix")
         ./dnsmasq.harbourmaster.nix
+        ./vlan.harbourmaster.nix
       ];
 
       config = {
         nixpkgs.hostPlatform = "x86_64-linux";
         system.stateVersion = "26.11";
         time.timeZone = "UTC";
+
+        environment.systemPackages = with pkgs; [
+          tcpdump
+        ];
 
         proxmox = {
           qemuConf = {
@@ -34,9 +134,10 @@
 
         networking = {
           hostName = "harbourmaster";
+          domain = "internal";
           useNetworkd = true;
           firewall = {
-            enable = true;
+            enable = false;
             allowedTCPPorts = lib.mkForce [ ];
             allowedTCPPortRanges = lib.mkForce [ ];
             allowedUDPPorts = lib.mkForce [ ];
@@ -49,38 +150,20 @@
                 ];
               };
               wan0 = lib.mkForce {
+                allowedTCPPorts = [
+                  22
+                ];
               };
             };
           };
         };
 
         systemd.network.enable = true;
-
-        systemd.network.links = {
-          "10-wan" = {
-            matchConfig.PermanentMACAddress = "bc:24:11:77:a4:49";
-            linkConfig.Name = "wan";
-          };
-          "10-lan0" = {
-            matchConfig.PermanentMACAddress = "bc:24:11:40:57:be";
-            linkConfig.Name = "lan0";
-          };
-        };
-
         systemd.network.networks = {
           "10-wan" = {
             matchConfig.Name = "wan";
-            networkConfig.DHCP = "ipv4";
             linkConfig.RequiredForOnline = "routable";
-          };
-          "20-lan0" = {
-            matchConfig.Name = "lan0";
-            address = [ "192.168.192.1/24" ];
-            networkConfig = {
-              DHCPServer = false;
-              IPMasquerade = "ipv4";
-            };
-            linkConfig.RequiredForOnline = "no";
+            networkConfig.DHCP = "ipv4";
           };
         };
 
@@ -186,9 +269,4 @@
       };
     };
 
-  flake.nixosConfigurations.harbourmaster = inputs.nixpkgs.lib.nixosSystem {
-    modules = with self.modules.nixos; [
-      harbourmaster
-    ];
-  };
 }
