@@ -9,7 +9,12 @@ let
 in
 {
   config = {
-    networking.useNetworkd = true;
+    networking = {
+      hostName = "harbourmaster";
+      domain = "internal";
+      useNetworkd = true;
+    };
+
     systemd.network = {
       enable = true;
       netdevs = {
@@ -36,7 +41,20 @@ in
         };
       }) cfg.vlans);
 
+      links = mapAttrs' (name: value: {
+        name = "10-${name}";
+        value = {
+          matchConfig.MACAddress = value.mac;
+          linkConfig.Name = name;
+        };
+      }) (cfg.interfaces.lan // { wan = cfg.interfaces.wan; });
+
       networks = {
+        "10-wan" = {
+          matchConfig.Name = "wan";
+          linkConfig.RequiredForOnline = "routable";
+          networkConfig.DHCP = "ipv4";
+        };
         "10-lanbr" = {
           matchConfig.Name = "lanbr";
           networkConfig.VLAN = builtins.attrNames cfg.vlans;

@@ -111,13 +111,19 @@
       imports = [
         (modulesPath + "/virtualisation/proxmox-image.nix")
         ./dnsmasq.harbourmaster.nix
-        ./vlan.harbourmaster.nix
+        ./networking.harbourmaster.nix
       ];
 
       config = {
         nixpkgs.hostPlatform = "x86_64-linux";
         system.stateVersion = "26.11";
         time.timeZone = "UTC";
+
+        services.openssh.openFirewall = false;
+        networking.firewall.enable = false;
+
+        users.users.root.openssh.authorizedKeys.keys = [ self.publicKey ];
+        services.getty.autologinUser = "root";
 
         environment.systemPackages = with pkgs; [
           tcpdump
@@ -130,41 +136,6 @@
             name = config.networking.hostName;
           };
           cloudInit.enable = false;
-        };
-
-        networking = {
-          hostName = "harbourmaster";
-          domain = "internal";
-          useNetworkd = true;
-          firewall = {
-            enable = false;
-            allowedTCPPorts = lib.mkForce [ ];
-            allowedTCPPortRanges = lib.mkForce [ ];
-            allowedUDPPorts = lib.mkForce [ ];
-            allowedUDPPortRanges = lib.mkForce [ ];
-            interfaces = {
-              lan0 = {
-                allowedTCPPorts = [
-                  22
-                  80
-                ];
-              };
-              wan0 = lib.mkForce {
-                allowedTCPPorts = [
-                  22
-                ];
-              };
-            };
-          };
-        };
-
-        systemd.network.enable = true;
-        systemd.network.networks = {
-          "10-wan" = {
-            matchConfig.Name = "wan";
-            linkConfig.RequiredForOnline = "routable";
-            networkConfig.DHCP = "ipv4";
-          };
         };
 
         services.prometheus.exporters.node = {
@@ -202,7 +173,7 @@
 
         services.grafana = {
           enable = true;
-          openFirewall = true;
+          openFirewall = false;
           settings = {
             analytics.reporting_enabled = false;
             auth.disable_login_form = true;
@@ -232,17 +203,9 @@
                   sha256 = "sha256-FV7NiNXiPBMBGh/ptqxgOP6v1ADxArb2T6R2GaMOnZg=";
                 };
 
-                M0NsTeRRR = pkgs.fetchFromGitHub {
-                  owner = "M0NsTeRRR";
-                  repo = "grafana-dashboards";
-                  rev = "cdca86c6dc42dbc637365f64b66365c6cd7d459a";
-                  sha256 = "sha256-mwp7m3YCfDKxQaMFOyHmTgX913xjgL+Al5mAd2Ovqsw=";
-                };
-
                 dashboardDir = pkgs.runCommand "grafana-dashboards" { } ''
                   mkdir -p $out
                   cp ${rfmoz}/prometheus/node-exporter-full.json $out/node-exporter-full.json
-                  sed 's/''${DS_PROMETHEUS}/Prometheus/g' ${M0NsTeRRR}/dashboards/kea_dhcp.json > $out/kea_dhcp.json
                 '';
               in
               [
@@ -263,9 +226,6 @@
           };
         };
 
-        users.users.root.openssh.authorizedKeys.keys = [ self.publicKey ];
-
-        services.getty.autologinUser = "root";
       };
     };
 
