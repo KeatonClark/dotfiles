@@ -1,10 +1,55 @@
-{ cfg, config, ... }:
+{
+  cfg,
+  config,
+  pkgs,
+  ...
+}:
 let
   hostName = config.networking.hostName;
   domain = config.networking.domain;
 in
 {
   services.resolved.enable = false;
+
+  services.unbound = {
+    enable = true;
+
+    settings = {
+      server = {
+        interface = [ "127.0.0.1" ];
+        port = 5453;
+
+        module-config = "\"respip validator iterator\"";
+
+        tls-cert-bundle = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+
+        qname-minimisation = true;
+        hide-identity = true;
+        hide-version = true;
+      };
+
+      forward-zone = [
+        {
+          name = ".";
+          forward-tls-upstream = true;
+
+          forward-addr = [
+            "9.9.9.9@853#dns.quad9.net"
+            "149.112.112.112@853#dns.quad9.net"
+          ];
+        }
+      ];
+
+      rpz = [
+        {
+          name = "hagezi";
+          url = "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/rpz/pro.txt";
+          rpz-log = true;
+        }
+      ];
+    };
+  };
+
   services.dnsmasq = {
     enable = true;
     resolveLocalQueries = true;
@@ -14,8 +59,7 @@ in
       bind-interfaces = true;
 
       server = [
-        "1.1.1.1"
-        "9.9.9.9"
+        "127.0.0.1#5453"
       ];
       domain-needed = true;
       bogus-priv = true;
@@ -32,6 +76,7 @@ in
         in
         ("set:${vlanName},${dhcp.addrLow},${dhcp.addrHigh},${dhcp.mask},12h")
       ) (builtins.attrNames cfg.vlans);
+
       dhcp-option =
         builtins.concatLists (
           builtins.map (
@@ -48,8 +93,8 @@ in
         ++ [
           "option:domain-search,${domain}"
         ];
-      dhcp-authoritative = true;
 
+      dhcp-authoritative = true;
       no-hosts = true;
       host-record = builtins.map (vlan: "${hostName}.${domain},${hostName},${vlan.ipv4.addr}") (
         builtins.attrValues cfg.vlans
