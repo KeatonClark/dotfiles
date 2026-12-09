@@ -38,11 +38,8 @@ in
     }
   ];
   plugins.render-markdown.settings.file_types = [
-    "markdown"
     "opencode_output"
   ];
-  opts.autoread = true;
-
   plugins.which-key.settings.spec = [
     {
       __unkeyed = "<leader>o";
