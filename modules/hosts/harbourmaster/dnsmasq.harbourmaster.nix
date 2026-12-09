@@ -1,12 +1,20 @@
 {
-  cfg,
   config,
   pkgs,
+  lib,
   ...
 }:
 let
+  inherit (lib)
+    attrNames
+    map
+    concatLists
+    attrValues
+  ;
+
   hostName = config.networking.hostName;
   domain = config.networking.domain;
+  cfg = config.harbourmaster;
 in
 {
   services.resolved.enable = false;
@@ -55,7 +63,7 @@ in
     resolveLocalQueries = true;
 
     settings = {
-      interface = builtins.attrNames cfg.vlans;
+      interface = attrNames cfg.vlans;
       bind-interfaces = true;
 
       server = [
@@ -69,26 +77,27 @@ in
       inherit domain;
       local = "/${domain}/";
       expand-hosts = true;
-      dhcp-range = builtins.map (
+      dhcp-range = map (
         vlanName:
         let
           dhcp = cfg.vlans.${vlanName}.dhcp;
+          subnet = cfg.vlans.${vlanName}.subnet;
         in
-        ("set:${vlanName},${dhcp.addrLow},${dhcp.addrHigh},${dhcp.mask},12h")
-      ) (builtins.attrNames cfg.vlans);
+        ("set:${vlanName},${dhcp.addrLow},${dhcp.addrHigh},${subnet.mask},12h")
+      ) (attrNames cfg.vlans);
 
       dhcp-option =
-        builtins.concatLists (
-          builtins.map (
+        concatLists (
+          map (
             vlanName:
             let
               vlan = cfg.vlans.${vlanName};
             in
             [
-              "tag:${vlanName},option:router,${vlan.ipv4.addr}"
-              "tag:${vlanName},option:dns-server,${vlan.ipv4.addr}"
+              "tag:${vlanName},option:router,${vlan.subnet.address}"
+              "tag:${vlanName},option:dns-server,${vlan.subnet.address}"
             ]
-          ) (builtins.attrNames cfg.vlans)
+          ) (attrNames cfg.vlans)
         )
         ++ [
           "option:domain-search,${domain}"
@@ -96,8 +105,8 @@ in
 
       dhcp-authoritative = true;
       no-hosts = true;
-      host-record = builtins.map (vlan: "${hostName}.${domain},${hostName},${vlan.ipv4.addr}") (
-        builtins.attrValues cfg.vlans
+      host-record = map (vlan: "${hostName}.${domain},${hostName},${vlan.subnet.address}") (
+        attrValues cfg.vlans
       );
 
       log-queries = true;

@@ -1,11 +1,21 @@
 {
-  cfg,
+  config,
+  lib,
   ...
 }:
 let
+  inherit (lib)
+    listToAttrs
+    map
+    attrNames
+    attrValues
+    toString
+  ;
+
   mapAttrs' =
     f: attrs:
-    builtins.listToAttrs (builtins.map (name: f name attrs.${name}) (builtins.attrNames attrs));
+    listToAttrs (map (name: f name attrs.${name}) (attrNames attrs));
+  cfg = config.harbourmaster;
 in
 {
   config = {
@@ -47,7 +57,7 @@ in
           matchConfig.MACAddress = value.mac;
           linkConfig.Name = name;
         };
-      }) (cfg.interfaces.lan // { wan = cfg.interfaces.wan; });
+      }) (cfg.interfaces.lans // { wan = cfg.interfaces.wan; });
 
       networks = {
         "10-wan" = {
@@ -57,9 +67,9 @@ in
         };
         "10-lanbr" = {
           matchConfig.Name = "lanbr";
-          networkConfig.VLAN = builtins.attrNames cfg.vlans;
-          bridgeVLANs = builtins.map (vlan: { VLAN = builtins.toString vlan.id; }) (
-            builtins.attrValues cfg.vlans
+          networkConfig.VLAN = attrNames cfg.vlans;
+          bridgeVLANs = map (vlan: { VLAN = toString vlan.id; }) (
+            attrValues cfg.vlans
           );
         };
       }
@@ -68,7 +78,7 @@ in
         value = {
           matchConfig.Name = name;
           networkConfig.IPMasquerade = "ipv4";
-          address = [ "${value.ipv4.addr}/${builtins.toString value.ipv4.cidr}" ];
+          address = [ "${value.subnet.address}/${toString value.subnet.cidr}" ];
         };
       }) cfg.vlans)
       // (mapAttrs' (name: value: {
@@ -79,7 +89,7 @@ in
             Bridge = "lanbr";
           };
           linkConfig.RequiredForOnline = "no";
-          bridgeVLANs = builtins.map (
+          bridgeVLANs = map (
             vlanName:
             let
               vlanId = cfg.vlans.${vlanName}.id;
@@ -98,7 +108,7 @@ in
             )
           ) (value.vlans);
         };
-      }) cfg.interfaces.lan);
+      }) cfg.interfaces.lans);
     };
   };
 }
