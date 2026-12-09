@@ -1,16 +1,14 @@
 { lib, pkgs, ... }:
 let
-  opencode_api_keymap =
-    key: desc: lua:
-    {
-      inherit key;
-      mode = [
-        "n"
-        "v"
-      ];
-      action = lib.mkLuaInline "function() require('opencode.api').${lua} end";
-      options = { inherit desc; };
-    };
+  opencode_api_keymap = key: desc: lua: {
+    inherit key;
+    mode = [
+      "n"
+      "v"
+    ];
+    action = lib.mkLuaInline "function() require('opencode.api').${lua} end";
+    options = { inherit desc; };
+  };
 in
 {
   extraPlugins = [
@@ -78,6 +76,8 @@ in
     (opencode_api_keymap "<leader>oT" "Session timeline" "timeline()")
     (opencode_api_keymap "<leader>oS" "Select child session" "navigate_session_tree('child', 'picker')")
     (opencode_api_keymap "<leader>oP" "Go to parent session" "navigate_session_tree('parent')")
-    (opencode_api_keymap "<leader>oB" "Select sibling session" "navigate_session_tree('sibling', 'picker')")
+    (opencode_api_keymap "<leader>oB" "Select sibling session"
+      "navigate_session_tree('sibling', 'picker')"
+    )
   ];
 }
