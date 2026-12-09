@@ -1,4 +1,4 @@
-{ inputs, config, ... }:
+{ inputs, ... }:
 {
   flake.moduleBuilders.nixos.developer =
     {
@@ -20,6 +20,18 @@
           programs = {
             bat.enable = true;
             jq.enable = true;
+            mcp = {
+              enable = true;
+              servers = {
+                nixos = {
+                  command = "${pkgs.mcp-nixos}/bin/mcp-nixos";
+                };
+              };
+            };
+            opencode = {
+              enable = true;
+              enableMcpIntegration = true;
+            };
           };
           home.packages = with pkgs; [
             socat
