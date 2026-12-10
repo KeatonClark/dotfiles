@@ -10,7 +10,7 @@ let
     map
     concatLists
     attrValues
-  ;
+    ;
 
   hostName = config.networking.hostName;
   domain = config.networking.domain;

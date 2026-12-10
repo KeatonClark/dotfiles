@@ -10,11 +10,9 @@ let
     attrNames
     attrValues
     toString
-  ;
+    ;
 
-  mapAttrs' =
-    f: attrs:
-    listToAttrs (map (name: f name attrs.${name}) (attrNames attrs));
+  mapAttrs' = f: attrs: listToAttrs (map (name: f name attrs.${name}) (attrNames attrs));
   cfg = config.harbourmaster;
 in
 {
@@ -68,9 +66,7 @@ in
         "10-lanbr" = {
           matchConfig.Name = "lanbr";
           networkConfig.VLAN = attrNames cfg.vlans;
-          bridgeVLANs = map (vlan: { VLAN = toString vlan.id; }) (
-            attrValues cfg.vlans
-          );
+          bridgeVLANs = map (vlan: { VLAN = toString vlan.id; }) (attrValues cfg.vlans);
         };
       }
       // (mapAttrs' (name: value: {
