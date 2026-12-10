@@ -5,6 +5,8 @@
     ./lsp.nix
     ./git.nix
     ./cmp.nix
+    ./opencode.nix
+    ./autoread.nix
   ];
   plugins = {
     auto-save.enable = true;
@@ -15,7 +17,12 @@
       settings.options.diagnostics = "nvim_lsp";
     };
     lualine.enable = true;
-    noice.enable = true;
+    render-markdown = {
+      enable = true;
+      settings.file_types = [
+        "markdown"
+      ];
+    };
   };
   colorschemes.gruvbox.enable = true;
   extraPlugins = with pkgs.vimPlugins; [
