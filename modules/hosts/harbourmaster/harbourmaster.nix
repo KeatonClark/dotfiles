@@ -13,6 +13,7 @@
             admin = {
               id = 2;
               ipv4 = "192.168.192.1/24";
+              allowedTo = [ "standard" "vpn" "iot" ];
               dhcp = {
                 addrLow = "192.168.192.100";
                 addrHigh = "192.168.192.200";
@@ -21,6 +22,7 @@
             standard = {
               id = 4;
               ipv4 = "192.168.194.1/24";
+              allowedTo = [ "vpn" "iot" ];
               dhcp = {
                 addrLow = "192.168.194.100";
                 addrHigh = "192.168.194.200";
@@ -29,6 +31,7 @@
             vpn = {
               id = 6;
               ipv4 = "192.168.196.1/24";
+              allowedTo = [ ];
               dhcp = {
                 addrLow = "192.168.196.100";
                 addrHigh = "192.168.196.200";
@@ -37,6 +40,7 @@
             iot = {
               id = 8;
               ipv4 = "192.168.198.1/24";
+              allowedTo = [ ];
               dhcp = {
                 addrLow = "192.168.198.100";
                 addrHigh = "192.168.198.200";
@@ -118,94 +122,6 @@
             name = config.networking.hostName;
           };
           cloudInit.enable = false;
-        };
-
-        services.prometheus.exporters.node = {
-          enable = true;
-          port = 9100;
-          enabledCollectors = [ "systemd" ];
-          listenAddress = "127.0.0.1";
-        };
-
-        services.prometheus = {
-          enable = true;
-          port = 9090;
-          listenAddress = "127.0.0.1";
-          retentionTime = "30d";
-
-          scrapeConfigs = [
-            {
-              job_name = "node";
-              static_configs = [
-                {
-                  targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.node.port}" ];
-                }
-              ];
-            }
-            {
-              job_name = "prometheus";
-              static_configs = [
-                {
-                  targets = [ "127.0.0.1:${toString config.services.prometheus.port}" ];
-                }
-              ];
-            }
-          ];
-        };
-
-        services.grafana = {
-          enable = true;
-          openFirewall = false;
-          settings = {
-            analytics.reporting_enabled = false;
-            auth.disable_login_form = true;
-            users.allow_sign_up = false;
-
-            "auth.anonymous" = {
-              enabled = true;
-              org_name = "Main Org.";
-              org_role = "Admin";
-            };
-
-            security.secret_key = "SW2YcwTIb9zpOOhoPsMm";
-
-            server = {
-              http_port = 80;
-              http_addr = "192.168.192.1";
-            };
-          };
-          provision = {
-            enable = true;
-            dashboards.settings.providers =
-              let
-                rfmoz = pkgs.fetchFromGitHub {
-                  owner = "rfmoz";
-                  repo = "grafana-dashboards";
-                  rev = "379822b9c49a10a3d42c3eec5ed8e6b24271c7bc";
-                  sha256 = "sha256-FV7NiNXiPBMBGh/ptqxgOP6v1ADxArb2T6R2GaMOnZg=";
-                };
-
-                dashboardDir = pkgs.runCommand "grafana-dashboards" { } ''
-                  mkdir -p $out
-                  cp ${rfmoz}/prometheus/node-exporter-full.json $out/node-exporter-full.json
-                '';
-              in
-              [
-                {
-                  name = "Dashboards";
-                  options.path = dashboardDir;
-                }
-              ];
-            datasources.settings.datasources = [
-              {
-                name = "Prometheus";
-                type = "prometheus";
-                access = "proxy";
-                url = "http://127.0.0.1:${toString config.services.prometheus.port}";
-                isDefault = true;
-              }
-            ];
-          };
         };
       };
     };
