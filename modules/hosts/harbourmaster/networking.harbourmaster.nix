@@ -21,6 +21,7 @@ in
       hostName = "harbourmaster";
       domain = "internal";
       useNetworkd = true;
+      enableIPv6 = false;
     };
 
     systemd.network = {

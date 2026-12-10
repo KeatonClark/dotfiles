@@ -8,12 +8,26 @@
     modules = with self.modules.nixos; [
       harbourmaster
       {
+        nixpkgs.hostPlatform = "x86_64-linux";
+        system.stateVersion = "26.11";
+
+        users.users.root.openssh.authorizedKeys.keys = [ self.publicKey ];
+        services.getty.autologinUser = "root";
+
+        environment.systemPackages = with pkgs; [
+          tcpdump
+        ];
+
         harbourmaster = {
           vlans = {
             admin = {
               id = 2;
               ipv4 = "192.168.192.1/24";
-              allowedTo = [ "standard" "vpn" "iot" ];
+              allowedTo = [
+                "standard"
+                "vpn"
+                "iot"
+              ];
               dhcp = {
                 addrLow = "192.168.192.100";
                 addrHigh = "192.168.192.200";
@@ -22,7 +36,10 @@
             standard = {
               id = 4;
               ipv4 = "192.168.194.1/24";
-              allowedTo = [ "vpn" "iot" ];
+              allowedTo = [
+                "vpn"
+                "iot"
+              ];
               dhcp = {
                 addrLow = "192.168.194.100";
                 addrHigh = "192.168.194.200";
@@ -41,11 +58,15 @@
               id = 8;
               ipv4 = "192.168.198.1/24";
               allowedTo = [ ];
+              internet = false;
               dhcp = {
                 addrLow = "192.168.198.100";
                 addrHigh = "192.168.198.200";
               };
             };
+          };
+          firewall = {
+            sshVlans = [ "admin" "iot" ];
           };
           interfaces = {
             wan = {
@@ -96,24 +117,14 @@
       imports = [
         (modulesPath + "/virtualisation/proxmox-image.nix")
         ./dnsmasq.harbourmaster.nix
+        ./firewall.harbourmaster.nix
         ./networking.harbourmaster.nix
         ./options.harbourmaster.nix
       ];
 
       config = {
-        nixpkgs.hostPlatform = "x86_64-linux";
-        system.stateVersion = "26.11";
         time.timeZone = "UTC";
-
-        services.openssh.openFirewall = false;
-        networking.firewall.enable = false;
-
-        users.users.root.openssh.authorizedKeys.keys = [ self.publicKey ];
-        services.getty.autologinUser = "root";
-
-        environment.systemPackages = with pkgs; [
-          tcpdump
-        ];
+        services.openssh.openFirewall = lib.mkForce false;
 
         proxmox = {
           qemuConf = {

@@ -130,6 +130,15 @@ let
           example = [ "iot" ];
         };
 
+        internet = mkOption {
+          type = types.bool;
+          default = true;
+          description = ''
+            Whether hosts on this VLAN may initiate connections to the WAN.
+            Inter-VLAN access is controlled separately by `allowedTo`.
+          '';
+        };
+
         subnet = mkOption {
           type = types.lazyAttrsOf types.raw;
           readOnly = true;
@@ -197,6 +206,16 @@ in
         type = types.attrsOf (types.submodule lanModule);
         default = { };
         description = "LAN ports, keyed by interface name (e.g. `lan0`, max. 15 characters).";
+      };
+    };
+
+    firewall = {
+      sshVlans = mkOption {
+        type = types.listOf types.str;
+        description = ''
+          Names of VLANs (keys of `vlans`) whose hosts may SSH to the router.
+        '';
+        example = [ "admin" ];
       };
     };
   };
@@ -338,6 +357,18 @@ in
             n: v:
             map (t: "vlans.${n}.allowedTo: unknown VLAN '${t}'") (filter (t: !hasAttr t vlans) v.allowedTo)
           ) vlans
+        )
+      ))
+
+      (check "VLAN names must be valid interface names" (
+        map (n: "vlans.${n}: '${n}' is not a valid interface name (1-15 characters of [A-Za-z0-9_.-])") (
+          filter (n: builtins.match "[A-Za-z0-9_.-]{1,15}" n == null) vlanNames
+        )
+      ))
+
+      (check "firewall.sshVlans references undefined VLANs" (
+        map (n: "firewall.sshVlans: unknown VLAN '${n}'") (
+          filter (n: !hasAttr n vlans) cfg.firewall.sshVlans
         )
       ))
 
