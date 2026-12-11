@@ -18,8 +18,6 @@ in
 {
   config = {
     networking = {
-      hostName = "harbourmaster";
-      domain = "internal";
       useNetworkd = true;
       enableIPv6 = false;
     };
