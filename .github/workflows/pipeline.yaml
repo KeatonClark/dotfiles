@@ -64,10 +64,3 @@ jobs:
 
       - name: Build harbourmaster
         run: nix build .\#nixosConfigurations.harbourmaster.config.system.build.toplevel
-
-      - uses: actions/upload-artifact@v7
-        with:
-          path: ./result/*.zst
-          archive: false
-          if-no-files-found: error
-
