@@ -64,7 +64,7 @@ in
 
     settings = {
       interface = attrNames cfg.vlans;
-      bind-interfaces = true;
+      bind-dynamic = true;
 
       server = [
         "127.0.0.1#5453"

@@ -7,7 +7,8 @@
   flake.nixosConfigurations.harbourmaster = inputs.nixpkgs.lib.nixosSystem {
     modules = with self.modules.nixos; [
       harbourmaster
-      {
+      inputs.disko.nixosModules.default
+      ({ pkgs, ... }: {
         nixpkgs.hostPlatform = "x86_64-linux";
         system.stateVersion = "26.11";
 
@@ -17,6 +18,40 @@
         environment.systemPackages = with pkgs; [
           tcpdump
         ];
+
+        boot.loader.systemd-boot.enable = true;
+
+        disko.devices = {
+          disk = {
+            my-disk = {
+              device = "/dev/disk/by-id/nvme-CT1000P3SSD8_24484CA5152D";
+              type = "disk";
+              content = {
+                type = "gpt";
+                partitions = {
+                  ESP = {
+                    type = "EF00";
+                    size = "500M";
+                    content = {
+                      type = "filesystem";
+                      format = "vfat";
+                      mountpoint = "/boot";
+                      mountOptions = [ "umask=0077" ];
+                    };
+                  };
+                  root = {
+                    size = "100%";
+                    content = {
+                      type = "filesystem";
+                      format = "ext4";
+                      mountpoint = "/";
+                    };
+                  };
+                };
+              };
+            };
+          };
+        };
 
         harbourmaster = {
           vlans = {
@@ -66,42 +101,42 @@
             };
           };
           firewall = {
-            sshVlans = [ "admin" "iot" ];
+            sshVlans = [
+              "admin"
+            ];
           };
           interfaces = {
             wan = {
-              mac = "a8:b8:e0:06:e2:6b";
+              mac = "a8:b8:e0:06:e1:6b";
             };
             lans = {
               lan0 = {
-                mac = "a8:b8:e0:06:e2:6c";
+                mac = "a8:b8:e0:06:e1:6c";
                 vlans = [ "admin" ];
                 untagged = "admin";
               };
               lan1 = {
-                mac = "a8:b8:e0:06:e2:6d";
+                mac = "a8:b8:e0:06:e1:6d";
                 vlans = [
                   "iot"
                   "vpn"
-                  "admin"
                   "standard"
                 ];
-                untagged = "iot";
+                untagged = "standard";
               };
               lan2 = {
-                mac = "a8:b8:e0:06:e2:6e";
+                mac = "a8:b8:e0:06:e1:6e";
                 vlans = [
                   "iot"
                   "vpn"
-                  "admin"
                   "standard"
                 ];
-                untagged = "iot";
+                untagged = "standard";
               };
             };
           };
         };
-      }
+      })
     ];
   };
 
@@ -115,7 +150,6 @@
     }:
     {
       imports = [
-        (modulesPath + "/virtualisation/proxmox-image.nix")
         ./dnsmasq.harbourmaster.nix
         ./firewall.harbourmaster.nix
         ./networking.harbourmaster.nix
@@ -124,15 +158,9 @@
 
       config = {
         time.timeZone = "UTC";
-        services.openssh.openFirewall = lib.mkForce false;
-
-        proxmox = {
-          qemuConf = {
-            cores = 4;
-            memory = (1024 * 8);
-            name = config.networking.hostName;
-          };
-          cloudInit.enable = false;
+        services.openssh = {
+          openFirewall = lib.mkForce false;
+          enable = true;
         };
       };
     };
