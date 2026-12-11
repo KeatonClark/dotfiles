@@ -20,8 +20,8 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@main
       - uses: DeterminateSystems/magic-nix-cache-action@main
 
-      - name: Check format
-        run: nix fmt -- --ci
+      - name: Check flake
+        run: nix flake check
 
   Mariner:
     runs-on: ubuntu-latest
