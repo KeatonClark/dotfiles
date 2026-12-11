@@ -2,7 +2,12 @@
 {
   plugins = {
     treesitter.enable = true;
-    treesitter-context.enable = true;
+    treesitter-context = {
+      enable = true;
+      settings = {
+        max_lines = 8;
+      };
+    };
     lsp = {
       enable = true;
       servers = {

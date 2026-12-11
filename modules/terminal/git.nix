@@ -1,4 +1,4 @@
-{ config, ... }:
+{ self, ... }:
 {
   flake.moduleBuilders.homeManager.git =
     {
@@ -8,7 +8,7 @@
     }:
     { ... }: {
       imports = [
-        (config.flake.moduleBuilders.homeManager.git-signing { inherit publicKey; })
+        (self.moduleBuilders.homeManager.git-signing { inherit publicKey; })
       ];
       config = {
         programs = {

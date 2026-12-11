@@ -17,4 +17,13 @@
     '';
     default = { };
   };
+
+  options.flake.publicKey = lib.mkOption {
+    type = lib.types.str;
+    description = ''
+      My public ssh key
+    '';
+    readOnly = true;
+    default = builtins.replaceStrings [ "\n" ] [ "" ] (builtins.readFile ../assets/id_ed25519.pub);
+  };
 }

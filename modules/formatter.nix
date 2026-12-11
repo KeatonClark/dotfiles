@@ -1,12 +1,18 @@
+{ self, ... }:
 {
-  inputs,
-  ...
-}:
-let
-  pkgs = import inputs.nixpkgs {
-    system = "x86_64-linux";
-  };
-in
-{
-  flake.formatter.x86_64-linux = pkgs.nixfmt-tree;
+  perSystem =
+    { pkgs, ... }:
+    {
+      formatter = pkgs.nixfmt-tree;
+
+      checks.formatting =
+        pkgs.runCommand "formatting"
+          {
+            nativeBuildInputs = [ pkgs.nixfmt-tree ];
+          }
+          ''
+            treefmt --ci --tree-root ${self}
+            touch $out
+          '';
+    };
 }

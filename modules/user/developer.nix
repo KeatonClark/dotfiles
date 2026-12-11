@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ self, ... }:
 {
   flake.moduleBuilders.nixos.developer =
     {
@@ -38,11 +38,11 @@
             htop
             nmap
           ];
-          imports = with inputs.self.modules.homeManager; [
+          imports = with self.modules.homeManager; [
             tmux
             zsh
             mariner
-            (inputs.self.moduleBuilders.homeManager.git {
+            (self.moduleBuilders.homeManager.git {
               inherit publicKey email;
               name = fullName;
             })

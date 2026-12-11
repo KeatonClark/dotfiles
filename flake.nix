@@ -11,6 +11,10 @@
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nixvim.url = "github:nix-community/nixvim";
     flake-parts.url = "github:hercules-ci/flake-parts";
     import-tree.url = "github:vic/import-tree";
@@ -24,7 +28,7 @@
       ];
       imports = [
         inputs.flake-parts.flakeModules.modules
-        (inputs.import-tree [ ./modules ])
+        (inputs.import-tree.filter (file: builtins.match ".+\\..+\\.nix" file == null) ./modules)
         ./packages/mariner
       ];
     };
