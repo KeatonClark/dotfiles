@@ -19,7 +19,7 @@
             buildLinux
             fetchFromGitHub
             fetchurl
-          ;
+            ;
           linuxVersionMajor = "6";
           linuxVersionMinor = "12";
           linuxVersionPatch = "112";

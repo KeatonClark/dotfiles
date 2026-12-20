@@ -18,18 +18,33 @@
     nixvim.url = "github:nix-community/nixvim";
     flake-parts.url = "github:hercules-ci/flake-parts";
     import-tree.url = "github:vic/import-tree";
+    treefmt-nix = {
+      url = "github:numtide/treefmt-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
-    inputs:
-    inputs.flake-parts.lib.mkFlake { inherit inputs; } {
+    inputs@{
+      treefmt-nix,
+      flake-parts,
+      import-tree,
+      ...
+    }:
+    flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [
         "x86_64-linux"
       ];
       imports = [
-        inputs.flake-parts.flakeModules.modules
-        (inputs.import-tree.filter (file: builtins.match ".+\\..+\\.nix" file == null) ./modules)
+        treefmt-nix.flakeModule
+        flake-parts.flakeModules.modules
+        (import-tree.filter (file: builtins.match ".+\\..+\\.nix" file == null) ./modules)
         ./packages/mariner
       ];
+      perSystem = { pkgs, system, ... }: {
+        treefmt = {
+          programs.nixfmt.enable = true;
+        };
+      };
     };
 }
