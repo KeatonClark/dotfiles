@@ -22,6 +22,9 @@
       openwrtOneUBoot = final.callPackage ./uboot.openwrt-one.nix {
         inherit openwrtSrc;
       };
+      openwrtOneArmTrustedFirmware = final.callPackage ./atf.openwrt-one.nix {
+        inherit openwrtSrc;
+      };
     }
   );
   perSystem =
@@ -38,7 +41,7 @@
           };
         in
         {
-          inherit (pkgs) openwrtOneKernel openwrtOneUBoot;
+          inherit (pkgs) openwrtOneKernel openwrtOneUBoot openwrtOneArmTrustedFirmware;
         };
     };
 }

@@ -34,5 +34,5 @@ buildUBoot {
     done
   '';
   defconfig = "mt7981_openwrt-one-spi-nand_defconfig";
-  filesToInstall = ["*.bin"];
+  filesToInstall = [ "*.bin" ];
 }
