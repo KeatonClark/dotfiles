@@ -19,6 +19,9 @@
       openwrtOneKernel = final.callPackage ./kernel.openwrt-one.nix {
         inherit openwrtSrc;
       };
+      openwrtOneUBoot = final.callPackage ./uboot.openwrt-one.nix {
+        inherit openwrtSrc;
+      };
     }
   );
   perSystem =
@@ -35,7 +38,7 @@
           };
         in
         {
-          inherit (pkgs) openwrtOneKernel;
+          inherit (pkgs) openwrtOneKernel openwrtOneUBoot;
         };
     };
 }
