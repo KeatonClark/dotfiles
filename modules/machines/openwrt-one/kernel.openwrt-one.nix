@@ -4,6 +4,7 @@
   stdenv,
   lib,
   fetchurl,
+  ...
 }:
 let
   inherit (builtins)
