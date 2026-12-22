@@ -1,0 +1,9 @@
+ipaddr=192.168.11.11
+netmask=255.255.255.0
+loadaddr=0x46000000
+console=earlycon=uart8250,mmio32,0x11002000 console=ttyS0
+bootconf=config-1
+bootdelay=0
+preboot=led white on ; led green off ; led red off
+bootcmd=run tftpsrv_boot
+tftpsrv_boot=askenv ipaddr "Enter IP address: " ; askenv netmask "Enter netmask: " ; echo "Waiting for FIT image over TFTP server at $ipaddr ($netmask)..." ; if tftpsrv $loadaddr ; then echo "Received $filesize bytes at $loadaddr" ; hash sha256 $loadaddr $filesize ; askenv confirm "Boot this image? [y/N]: " ; if test "$confirm" = y ; then setenv bootargs "$console ip=$ipaddr:::$netmask::eth0:off" ; bootm $loadaddr#$bootconf ; else echo "Boot aborted." ; fi ; else echo "TFTP receive failed." ; fi
