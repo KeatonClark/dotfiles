@@ -45,6 +45,8 @@
         treefmt = {
           programs.nixfmt.enable = true;
           programs.actionlint.enable = true;
+          programs.black.enable = true;
+          programs.isort.enable = true;
         };
       };
     };

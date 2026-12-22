@@ -40,46 +40,47 @@ in
     let
       cfg = config.hardware.openwrtOne;
       buildPkgs = pkgs.buildPackages;
-      mtk-uartboot-args = lib.escapeShellArgs [
-        "--aarch64"
-        "--brom-load-baudrate"
-        "115200"
-        "--bl2-load-baudrate"
-        "115200"
-        "--payload"
-        "${cfg.uartBootPackage}/bl2.bin"
-        "--fip"
-        "${cfg.uartBootPackage}/fip.bin"
-      ];
-      uartBootScript = buildPkgs.writeShellScriptBin "openwrt-one-uart-boot-script" ''
-        set -euo pipefail
-
-        if [ "$#" -lt 1 ]; then
-          echo "Usage: $0 </dev/tty*>"
-          exit 1
-        fi
-
-        echo "=== Starting mtk_uartboot ==="
-        ${buildPkgs.mtk-uartboot}/bin/mtk_uartboot ${mtk-uartboot-args} --serial $1
-        ${buildPkgs.minicom}/bin/minicom -D $1 -b 115200 
-      '';
+      nixosBootstrapScript =
+        let
+          pythonEnv = buildPkgs.python3.withPackages (
+            ps: with ps; [
+              click
+              pexpect
+            ]
+          );
+          bootstrap-args = lib.escapeShellArgs [
+            "--nixos-bootstrap-bl2"
+            "${cfg.nixosBootstrapPackage}/bl2.bin"
+            "--nixos-bootstrap-fip"
+            "${cfg.nixosBootstrapPackage}/fip.bin"
+          ];
+        in
+        buildPkgs.writeShellApplication {
+          name = "nixos-bootstrap-script";
+          runtimeInputs = with buildPkgs; [
+            mtk-uartboot
+          ];
+          text = ''
+            ${pythonEnv}/bin/python ${./openwrt-one-nixos-bootstrap.py} ${bootstrap-args} "$@"
+          '';
+        };
     in
     {
       imports = [
         commonModule
       ];
       options.hardware.openwrtOne = {
-        uartBootPackage = lib.mkOption {
+        nixosBootstrapPackage = lib.mkOption {
           type = lib.types.package;
           description = ''
             Package with bl2.bin and fip.bin used in the mtk_uartboot call.
           '';
-          default = pkgs.openwrtOneArmTrustedFirmware.override { uartBoot = true; };
+          default = pkgs.openwrtOneArmTrustedFirmware.override { nixosBootstrap = true; };
         };
       };
       config = {
         system.build = {
-          inherit uartBootScript;
+          inherit nixosBootstrapScript;
         };
         boot = {
           loader = {
