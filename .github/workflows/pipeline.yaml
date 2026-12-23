@@ -37,3 +37,6 @@ jobs:
 
       - name: Build harbourmaster
         run: nix build .\#nixosConfigurations.harbourmaster.config.system.build.toplevel
+
+      - name: Build openwrtOneTest
+        run: nix build .#nixosConfigurations.openwrtOneTest.config.system.build.toplevel
