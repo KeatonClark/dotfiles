@@ -98,5 +98,6 @@ buildLinux {
     RD_ZSTD = yes;
     SQUASHFS_ZSTD = yes;
     IP_PNP = lib.mkForce yes;
+    BLK_DEV_NVME = yes;
   };
 }

@@ -12,7 +12,9 @@ tftpsrv_boot=askenv ipaddr "Enter IP address: " ; \
 		if tftpsrv $loadaddr ; then \
 				echo "Received $filesize bytes at $loadaddr" ; \
 				setenv bootargs "$console ip=$ipaddr:::$netmask::eth1:off" ; \
+				run boot_success ; \
 				bootm $loadaddr#$bootconf ; \
 		else \
 				echo "TFTP receive failed." ; \
-		fi
+		fi ; \
+		run boot_failed

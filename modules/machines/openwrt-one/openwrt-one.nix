@@ -47,8 +47,26 @@
   flake.nixosConfigurations.openwrtOneTest = inputs.nixpkgs.lib.nixosSystem {
     modules = [
       self.modules.nixos.openwrtOne
+      inputs.disko.nixosModules.disko
       {
         nixpkgs.buildPlatform = "x86_64-linux";
+        disko.devices.disk.nvme = {
+          device = "/dev/disk/by-id/nvme-SKHynix_HFM512GD3HX015N_FYB5N002213805412";
+          type = "disk";
+          content = {
+            type = "gpt";
+            partitions = {
+              root = {
+                size = "100%";
+                content = {
+                  type = "filesystem";
+                  format = "ext4";
+                  mountpoint = "/";
+                };
+              };
+            };
+          };
+        };
       }
     ];
   };
