@@ -2,6 +2,7 @@
   config,
   pkgs,
   lib,
+  modulesPath,
   ...
 }:
 let
@@ -41,11 +42,61 @@ let
       '';
     };
     openwrtOneArmTrustedFirmwareNixosBootstrap = pkgs.openwrtOneArmTrustedFirmware.override { nixosBootstrap = true; };
+    bootstrapSystem = import "${pkgs.path}/nixos/lib/eval-config.nix" {
+      system = null;
+      modules = [
+        "${modulesPath}/installer/netboot/netboot-minimal.nix"
+        {
+          nixpkgs.pkgs = pkgs;
+
+          system.stateVersion = config.system.stateVersion;
+
+          boot = {
+            kernelPackages = pkgs.linuxPackagesFor pkgs.openwrtOneKernel;
+            initrd = {
+              includeDefaultModules = false;
+              availableKernelModules = [ ];
+              kernelModules = [ ];
+            };
+          };
+
+          hardware.enableAllHardware = lib.mkForce false;
+
+          networking = {
+            hostName = "openwrt-one-bootstrap";
+            useDHCP = lib.mkForce false;
+            firewall.enable = false;
+          };
+
+          services.openssh = {
+            enable = true;
+            settings = {
+              PermitRootLogin = lib.mkForce "yes";
+              PermitEmptyPasswords = lib.mkForce "yes";
+              PasswordAuthentication = lib.mkForce true;
+            };
+          };
+          security.pam.services.sshd.allowNullPassword = true;
+          users.users.root.initialHashedPassword = lib.mkForce "";
+
+          nix = {
+            enable = true;
+            settings.experimental-features = [
+              "nix-command"
+              "flakes"
+            ];
+          };
+
+          documentation.enable = false;
+        }
+      ];
+    };
 in
 {
   config = {
     system.build = {
       inherit nixosBootstrap;
+      nixosBootstrapSystem = bootstrapSystem.config.system.build;
     };
   };
   options.hardware.openwrtOne.nixosBootstrap = {
