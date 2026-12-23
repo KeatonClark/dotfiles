@@ -151,9 +151,7 @@ def main(
         serial.expect("Enter netmask:", timeout=30)
         serial.sendline(netmask)
 
-        click.echo(
-            f"[4/7] Waiting for TFTP server on {ip} (sent netmask {netmask})..."
-        )
+        click.echo(f"[4/7] Waiting for TFTP server on {ip} (sent netmask {netmask})...")
         serial.expect("Waiting for FIT image over TFTP", timeout=30)
     finally:
         serial.close()
@@ -183,8 +181,7 @@ def main(
             "disko,install",
             "--env-password",
             "--build-on",
-            "local"
-            f"root@{ip}",
+            "local" f"root@{ip}",
         ],
         timeout=None,
         env=env,
