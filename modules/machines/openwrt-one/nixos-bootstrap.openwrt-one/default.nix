@@ -47,7 +47,8 @@ let
   bootstrapSystem = import "${pkgs.path}/nixos/lib/eval-config.nix" {
     system = null;
     modules = [
-      "${modulesPath}/installer/netboot/netboot-minimal.nix"
+      "${modulesPath}/installer/netboot/netboot.nix"
+      "${modulesPath}/profiles/minimal.nix"
       {
         nixpkgs.pkgs = pkgs;
 
@@ -62,11 +63,17 @@ let
           };
         };
 
-        hardware.enableAllHardware = lib.mkForce false;
+        hardware = {
+          enableAllHardware = lib.mkForce false;
+          enableRedistributableFirmware = lib.mkForce false;
+        };
 
         networking = {
           hostName = "openwrt-one-bootstrap";
           useDHCP = lib.mkForce false;
+          networkmanager.enable = lib.mkForce false;
+          modemmanager.enable = lib.mkForce false;
+          wireless.enable = lib.mkForce false;
           firewall.enable = false;
         };
 
@@ -83,13 +90,23 @@ let
 
         nix = {
           enable = true;
+          channel.enable = false;
           settings.experimental-features = [
             "nix-command"
             "flakes"
           ];
         };
 
-        documentation.enable = false;
+        environment.defaultPackages = lib.mkForce [ ];
+        programs.nano.enable = false;
+
+        documentation = {
+          enable = false;
+          doc.enable = false;
+          info.enable = false;
+          man.enable = false;
+          nixos.enable = false;
+        };
       }
     ];
   };
