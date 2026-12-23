@@ -35,10 +35,11 @@ let
       name = "nixos-bootstrap-script";
       runtimeInputs = with buildPkgs; [
         mtk-uartboot
+        busybox
+        openssh
       ];
       text = ''
         ${pythonEnv}/bin/python ${./openwrt-one-nixos-bootstrap.py} ${bootstrap-args} "$@"
-        ${buildPkgs.minicom}/bin/minicom -D /dev/ttyACM0
       '';
     };
   openwrtOneArmTrustedFirmwareNixosBootstrap = pkgs.openwrtOneArmTrustedFirmware.override {
@@ -53,7 +54,7 @@ let
         nixpkgs.pkgs = pkgs;
 
         system.stateVersion = config.system.stateVersion;
-
+        services.getty.autologinUser = "root";
         boot = {
           kernelPackages = pkgs.linuxPackagesFor pkgs.openwrtOneKernel;
           initrd = {

@@ -11,7 +11,7 @@ tftpsrv_boot=askenv ipaddr "Enter IP address: " ; \
 		echo "Waiting for FIT image over TFTP server at $ipaddr ($netmask)..." ; \
 		if tftpsrv $loadaddr ; then \
 				echo "Received $filesize bytes at $loadaddr" ; \
-				setenv bootargs "$console ip=$ipaddr:::$netmask::eth0:off" ; \
+				setenv bootargs "$console ip=$ipaddr:::$netmask::eth1:off" ; \
 				bootm $loadaddr#$bootconf ; \
 		else \
 				echo "TFTP receive failed." ; \

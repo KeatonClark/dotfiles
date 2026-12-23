@@ -97,5 +97,6 @@ buildLinux {
   structuredExtraConfig = with lib.kernel; {
     RD_ZSTD = yes;
     SQUASHFS_ZSTD = yes;
+    IP_PNP = lib.mkForce yes;
   };
 }
