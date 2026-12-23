@@ -22,7 +22,13 @@ import pexpect
     "serial-port", type=click.Path(exists=True, file_okay=True), required=True
 )
 @click.argument("ip-address", required=True)
-def main(nixos_bootstrap_bl2, nixos_bootstrap_fip, nixos_bootstrap_fit, serial_port, ip_address):
+def main(
+    nixos_bootstrap_bl2,
+    nixos_bootstrap_fip,
+    nixos_bootstrap_fit,
+    serial_port,
+    ip_address,
+):
     child = pexpect.spawn(
         "mtk_uartboot",
         [

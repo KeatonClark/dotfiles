@@ -25,9 +25,9 @@ let
       bootstrap-args = lib.escapeShellArgs [
         "--nixos-bootstrap-bl2"
         "${cfg.bl2}"
-        "--nixos-bootstrap-bootloader-fip"
+        "--nixos-bootstrap-fip"
         "${cfg.fip}"
-        "--nixos-bootstrap-kernel-fip"
+        "--nixos-bootstrap-fit"
         "${cfg.fit}"
       ];
     in
@@ -41,61 +41,134 @@ let
         ${buildPkgs.minicom}/bin/minicom -D /dev/ttyACM0
       '';
     };
-    openwrtOneArmTrustedFirmwareNixosBootstrap = pkgs.openwrtOneArmTrustedFirmware.override { nixosBootstrap = true; };
-    bootstrapSystem = import "${pkgs.path}/nixos/lib/eval-config.nix" {
-      system = null;
-      modules = [
-        "${modulesPath}/installer/netboot/netboot-minimal.nix"
-        {
-          nixpkgs.pkgs = pkgs;
+  openwrtOneArmTrustedFirmwareNixosBootstrap = pkgs.openwrtOneArmTrustedFirmware.override {
+    nixosBootstrap = true;
+  };
+  bootstrapSystem = import "${pkgs.path}/nixos/lib/eval-config.nix" {
+    system = null;
+    modules = [
+      "${modulesPath}/installer/netboot/netboot-minimal.nix"
+      {
+        nixpkgs.pkgs = pkgs;
 
-          system.stateVersion = config.system.stateVersion;
+        system.stateVersion = config.system.stateVersion;
 
-          boot = {
-            kernelPackages = pkgs.linuxPackagesFor pkgs.openwrtOneKernel;
-            initrd = {
-              includeDefaultModules = false;
-              availableKernelModules = [ ];
-              kernelModules = [ ];
+        boot = {
+          kernelPackages = pkgs.linuxPackagesFor pkgs.openwrtOneKernel;
+          initrd = {
+            includeDefaultModules = lib.mkForce false;
+            availableKernelModules = lib.mkForce [ ];
+            kernelModules = lib.mkForce [ ];
+          };
+        };
+
+        hardware.enableAllHardware = lib.mkForce false;
+
+        networking = {
+          hostName = "openwrt-one-bootstrap";
+          useDHCP = lib.mkForce false;
+          firewall.enable = false;
+        };
+
+        services.openssh = {
+          enable = true;
+          settings = {
+            PermitRootLogin = lib.mkForce "yes";
+            PermitEmptyPasswords = lib.mkForce "yes";
+            PasswordAuthentication = lib.mkForce true;
+          };
+        };
+        security.pam.services.sshd.allowNullPassword = true;
+        users.users.root.initialHashedPassword = lib.mkForce "";
+
+        nix = {
+          enable = true;
+          settings.experimental-features = [
+            "nix-command"
+            "flakes"
+          ];
+        };
+
+        documentation.enable = false;
+      }
+    ];
+  };
+  openwrtOneBootstrapFit =
+    let
+      kernel = "${bootstrapSystem.config.system.build.kernel}/Image";
+      initrd = "${bootstrapSystem.config.system.build.netbootRamdisk}/initrd";
+      dtb = "${bootstrapSystem.config.system.build.kernel}/dtbs/mediatek/mt7981b-openwrt-one.dtb";
+      its = buildPkgs.writeText "openwrt-one-bootstrap.its" ''
+        /dts-v1/;
+
+        / {
+            description = "OpenWrt One NixOS Bootstrap FIT";
+            #address-cells = <1>;
+
+            images {
+                kernel-1 {
+                    description = "Linux kernel";
+                    data = /incbin/("${kernel}");
+                    type = "kernel";
+                    arch = "arm64";
+                    os = "linux";
+                    compression = "none";
+                    load = <0x44000000>;
+                    entry = <0x44000000>;
+                    hash-1 {
+                        algo = "sha256";
+                    };
+                };
+                initrd-1 {
+                    description = "NixOS netboot ramdisk";
+                    data = /incbin/("${initrd}");
+                    type = "ramdisk";
+                    arch = "arm64";
+                    os = "linux";
+                    compression = "none";
+                    hash-1 {
+                        algo = "sha256";
+                    };
+                };
+                fdt-1 {
+                    description = "OpenWrt One device tree";
+                    data = /incbin/("${dtb}");
+                    type = "flat_dt";
+                    arch = "arm64";
+                    compression = "none";
+                    hash-1 {
+                        algo = "sha256";
+                    };
+                };
             };
-          };
 
-          hardware.enableAllHardware = lib.mkForce false;
-
-          networking = {
-            hostName = "openwrt-one-bootstrap";
-            useDHCP = lib.mkForce false;
-            firewall.enable = false;
-          };
-
-          services.openssh = {
-            enable = true;
-            settings = {
-              PermitRootLogin = lib.mkForce "yes";
-              PermitEmptyPasswords = lib.mkForce "yes";
-              PasswordAuthentication = lib.mkForce true;
+            configurations {
+                default = "config-1";
+                config-1 {
+                    description = "OpenWrt One NixOS Bootstrap";
+                    kernel = "kernel-1";
+                    ramdisk = "initrd-1";
+                    fdt = "fdt-1";
+                };
             };
-          };
-          security.pam.services.sshd.allowNullPassword = true;
-          users.users.root.initialHashedPassword = lib.mkForce "";
-
-          nix = {
-            enable = true;
-            settings.experimental-features = [
-              "nix-command"
-              "flakes"
-            ];
-          };
-
-          documentation.enable = false;
-        }
-      ];
-    };
+        };
+      '';
+    in
+    buildPkgs.runCommand "openwrt-one-bootstrap.itb"
+      {
+        nativeBuildInputs = with buildPkgs; [
+          ubootTools
+          dtc
+        ];
+      }
+      ''
+        mkimage -f ${its} $out
+      '';
 in
 {
   config = {
     system.build = {
-      inherit nixosBootstrap;
+      inherit nixosBootstrap openwrtOneBootstrapFit;
       nixosBootstrapSystem = bootstrapSystem.config.system.build;
     };
   };
@@ -110,7 +183,7 @@ in
     };
     fit = mkOption {
       type = path;
-      default = "";
+      default = "${openwrtOneBootstrapFit}";
     };
   };
 }
