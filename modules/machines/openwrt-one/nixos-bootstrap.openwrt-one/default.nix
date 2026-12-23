@@ -29,6 +29,10 @@ let
         "${cfg.fip}"
         "--nixos-bootstrap-fit"
         "${cfg.fit}"
+        "--disko-script"
+        "${config.system.build.diskoScript}"
+        "--nixos-system"
+        "${config.system.build.toplevel}"
       ];
     in
     buildPkgs.writeShellApplication {
@@ -37,6 +41,7 @@ let
         mtk-uartboot
         busybox
         openssh
+        nixos-anywhere
       ];
       text = ''
         ${pythonEnv}/bin/python ${./openwrt-one-nixos-bootstrap.py} ${bootstrap-args} "$@"
@@ -115,12 +120,10 @@ let
           enable = true;
           settings = {
             PermitRootLogin = lib.mkForce "yes";
-            PermitEmptyPasswords = lib.mkForce "yes";
             PasswordAuthentication = lib.mkForce true;
           };
         };
-        security.pam.services.sshd.allowNullPassword = true;
-        users.users.root.initialHashedPassword = lib.mkForce "";
+        users.users.root.initialPassword = lib.mkForce "bootstrap";
 
         nix = {
           enable = true;

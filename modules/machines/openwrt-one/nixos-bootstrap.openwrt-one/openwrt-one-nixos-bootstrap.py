@@ -1,5 +1,6 @@
 import ipaddress
 import os
+import socket
 import sys
 import termios
 import time
@@ -20,7 +21,11 @@ def parse_ipv4_cidr(value: str) -> ipaddress.IPv4Interface:
 
 
 def run_cmd(
-    cmd: str, args: list[str], timeout: float | None = None, echo: bool = True
+    cmd: str,
+    args: list[str],
+    timeout: float | None = None,
+    echo: bool = True,
+    env: dict[str, str] | None = None,
 ) -> int:
     child = pexpect.spawn(
         cmd,
@@ -28,6 +33,7 @@ def run_cmd(
         encoding="utf-8",
         codec_errors="replace",
         timeout=timeout,
+        env=env,
     )
     if echo:
         child.logfile_read = sys.stdout
@@ -56,31 +62,20 @@ def open_serial(serial_port: str, baud: int = termios.B115200) -> fdspawn:
 
 
 def wait_for_ssh(ip: str, timeout: float = 180.0, delay: float = 2.0) -> None:
-    click.echo(f"[6/6] Waiting for SSH at root@{ip} (up to {int(timeout)}s)...")
-    ssh_args = [
-        "-o",
-        "StrictHostKeyChecking=no",
-        "-o",
-        "UserKnownHostsFile=/dev/null",
-        "-o",
-        "BatchMode=yes",
-        "-o",
-        "ConnectTimeout=5",
-        f"root@{ip}",
-        "true",
-    ]
+    click.echo(f"[6/7] Waiting for SSH at {ip}:22 (up to {int(timeout)}s)...")
     deadline = time.monotonic() + timeout
     attempt = 0
     while time.monotonic() < deadline:
         attempt += 1
-        rc = run_cmd("ssh", ssh_args, timeout=10, echo=False)
-        if rc == 0:
-            click.echo(f"SSH is ready at root@{ip}!")
-            return
-        click.echo(f"  attempt {attempt}: not ready yet (exit {rc}), retrying...")
+        try:
+            with socket.create_connection((ip, 22), timeout=5):
+                click.echo(f"SSH is ready at root@{ip}!")
+                return
+        except OSError as exc:
+            click.echo(f"  attempt {attempt}: not ready yet ({exc}), retrying...")
         time.sleep(delay)
     raise click.ClickException(
-        f"SSH did not become ready at root@{ip} within {int(timeout)}s"
+        f"SSH did not become ready at {ip}:22 within {int(timeout)}s"
     )
 
 
@@ -98,6 +93,16 @@ def wait_for_ssh(ip: str, timeout: float = 180.0, delay: float = 2.0) -> None:
     type=click.Path(exists=True, file_okay=True),
     required=True,
 )
+@click.option(
+    "--disko-script",
+    type=click.Path(exists=True, file_okay=True),
+    required=True,
+)
+@click.option(
+    "--nixos-system",
+    type=click.Path(exists=True, file_okay=False),
+    required=True,
+)
 @click.argument(
     "serial-port", type=click.Path(exists=True, file_okay=True), required=True
 )
@@ -106,6 +111,8 @@ def main(
     nixos_bootstrap_bl2,
     nixos_bootstrap_fip,
     nixos_bootstrap_fit,
+    disko_script,
+    nixos_system,
     serial_port,
     ip_address,
 ):
@@ -113,7 +120,7 @@ def main(
     ip = str(iface.ip)
     netmask = str(iface.netmask)
 
-    click.echo("[1/6] Running mtk_uartboot...")
+    click.echo("[1/7] Running mtk_uartboot...")
     rc = run_cmd(
         "mtk_uartboot",
         [
@@ -136,23 +143,23 @@ def main(
 
     serial = open_serial(serial_port)
     try:
-        click.echo("[2/6] Waiting for U-Boot IP address prompt...")
+        click.echo("[2/7] Waiting for U-Boot IP address prompt...")
         serial.expect("Enter IP address:", timeout=60)
         serial.sendline(ip)
 
-        click.echo(f"[3/6] Waiting for U-Boot netmask prompt (sent IP {ip})...")
+        click.echo(f"[3/7] Waiting for U-Boot netmask prompt (sent IP {ip})...")
         serial.expect("Enter netmask:", timeout=30)
         serial.sendline(netmask)
 
         click.echo(
-            f"[4/6] Waiting for TFTP server on {ip} (sent netmask {netmask})..."
+            f"[4/7] Waiting for TFTP server on {ip} (sent netmask {netmask})..."
         )
         serial.expect("Waiting for FIT image over TFTP", timeout=30)
     finally:
         serial.close()
 
     remote_name = os.path.basename(nixos_bootstrap_fit)
-    click.echo(f"[5/6] Uploading {nixos_bootstrap_fit} to {ip} via busybox tftp...")
+    click.echo(f"[5/7] Uploading {nixos_bootstrap_fit} to {ip} via busybox tftp...")
     rc = run_cmd(
         "busybox",
         ["tftp", "-p", "-l", nixos_bootstrap_fit, "-r", remote_name, ip],
@@ -162,6 +169,28 @@ def main(
         raise click.ClickException(f"busybox tftp upload failed (exit {rc})")
 
     wait_for_ssh(ip)
+
+    click.echo(f"[7/7] Running nixos-anywhere on root@{ip}...")
+    env = os.environ.copy()
+    env["SSHPASS"] = "bootstrap"
+    rc = run_cmd(
+        "nixos-anywhere",
+        [
+            "--store-paths",
+            disko_script,
+            nixos_system,
+            "--phases",
+            "disko,install",
+            "--env-password",
+            "--build-on",
+            "local"
+            f"root@{ip}",
+        ],
+        timeout=None,
+        env=env,
+    )
+    if rc != 0:
+        raise click.ClickException(f"nixos-anywhere failed (exit {rc})")
 
 
 if __name__ == "__main__":
