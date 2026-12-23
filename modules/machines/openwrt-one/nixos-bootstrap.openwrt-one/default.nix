@@ -57,6 +57,39 @@ let
         boot = {
           kernelPackages = pkgs.linuxPackagesFor pkgs.openwrtOneKernel;
           initrd = {
+            systemd = {
+              emergencyAccess = true;
+              services.initrd-find-nixos-closure.script = lib.mkForce ''
+                set -uo pipefail
+
+                closure=
+                for o in $(< /proc/cmdline); do
+                  case $o in
+                    init=*)
+                      closure="''${o#init=}"
+                      ;;
+                  esac
+                done
+
+                if [ -z "''${closure:-}" ]; then
+                  for candidate in /sysroot/nix/store/*-nixos-system-*/init; do
+                    if [ -x "$candidate" ]; then
+                      closure="''${candidate#/sysroot}"
+                      break
+                    fi
+                  done
+                fi
+
+                if [ -z "''${closure:-}" ]; then
+                  echo 'Could not find init= on cmdline or in /sysroot/nix/store' >&2
+                  exit 1
+                fi
+
+                closure="$(dirname "$closure")"
+                ln --symbolic --force "$closure" /nixos-closure
+                echo 'NEW_INIT=' > /etc/switch-root.conf
+              '';
+            };
             includeDefaultModules = lib.mkForce false;
             availableKernelModules = lib.mkForce [ ];
             kernelModules = lib.mkForce [ ];

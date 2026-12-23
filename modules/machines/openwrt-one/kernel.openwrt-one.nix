@@ -93,4 +93,9 @@ buildLinux {
   enableCommonConfig = true;
   autoModules = false;
   ignoreConfigErrors = true;
+
+  structuredExtraConfig = with lib.kernel; {
+    RD_ZSTD = yes;
+    SQUASHFS_ZSTD = yes;
+  };
 }
