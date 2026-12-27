@@ -64,9 +64,7 @@ let
         system.stateVersion = config.system.stateVersion;
         services.getty.autologinUser = "root";
         boot = {
-          kernelPackages = pkgs.linuxPackagesFor (
-            pkgs.openwrtOneKernel.override { nixosBootstrap = true; }
-          );
+          kernelPackages = pkgs.linuxPackagesFor (pkgs.openwrtOneKernel.override { nixosBootstrap = true; });
           initrd = {
             systemd = {
               emergencyAccess = true;

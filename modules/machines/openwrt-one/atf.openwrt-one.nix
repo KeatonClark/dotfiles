@@ -59,7 +59,13 @@ buildArmTrustedFirmware {
     "build/mt7981/release/bl31.bin"
     "build/mt7981/release/bl2.bin"
     "build/mt7981/release/fip.bin"
-  ] ++ (if !nixosBootstrap then [
-    "build/mt7981/release/bl2.img"
-  ] else []);
+  ]
+  ++ (
+    if !nixosBootstrap then
+      [
+        "build/mt7981/release/bl2.img"
+      ]
+    else
+      [ ]
+  );
 }
