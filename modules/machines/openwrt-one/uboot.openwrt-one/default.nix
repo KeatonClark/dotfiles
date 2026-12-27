@@ -45,6 +45,10 @@ buildUBoot {
 
     cat ${./openwrt-one-enable-nvme.dts.append} >> arch/arm/dts/openwrt-one.dts
   '';
-  defconfig = if nixosBootstrap then "mt7981_openwrt-one-nixos-bootstrap_defconfig" else "mt7981_openwrt-one-nixos-nvme_defconfig";
+  defconfig =
+    if nixosBootstrap then
+      "mt7981_openwrt-one-nixos-bootstrap_defconfig"
+    else
+      "mt7981_openwrt-one-nixos-nvme_defconfig";
   filesToInstall = [ "*.bin" ];
 }

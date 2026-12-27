@@ -62,7 +62,6 @@ def open_serial(serial_port: str, baud: int = termios.B115200) -> fdspawn:
 
 
 def wait_for_ssh(ip: str, timeout: float = 180.0, delay: float = 2.0) -> None:
-    click.echo(f"[6/7] Waiting for SSH at {ip}:22 (up to {int(timeout)}s)...")
     deadline = time.monotonic() + timeout
     attempt = 0
     while time.monotonic() < deadline:
@@ -103,6 +102,11 @@ def wait_for_ssh(ip: str, timeout: float = 180.0, delay: float = 2.0) -> None:
     type=click.Path(exists=True, file_okay=False),
     required=True,
 )
+@click.option(
+    "--install-bootloader",
+    type=click.Path(exists=True, file_okay=False),
+    required=True,
+)
 @click.argument(
     "serial-port", type=click.Path(exists=True, file_okay=True), required=True
 )
@@ -113,6 +117,7 @@ def main(
     nixos_bootstrap_fit,
     disko_script,
     nixos_system,
+    install_bootloader,
     serial_port,
     ip_address,
 ):
@@ -120,7 +125,7 @@ def main(
     ip = str(iface.ip)
     netmask = str(iface.netmask)
 
-    click.echo("[1/7] Running mtk_uartboot...")
+    click.echo("[1/8] Running mtk_uartboot...")
     rc = run_cmd(
         "mtk_uartboot",
         [
@@ -143,21 +148,21 @@ def main(
 
     serial = open_serial(serial_port)
     try:
-        click.echo("[2/7] Waiting for U-Boot IP address prompt...")
+        click.echo("[2/8] Waiting for U-Boot IP address prompt...")
         serial.expect("Enter IP address:", timeout=60)
         serial.sendline(ip)
 
-        click.echo(f"[3/7] Waiting for U-Boot netmask prompt (sent IP {ip})...")
+        click.echo(f"[3/8] Waiting for U-Boot netmask prompt (sent IP {ip})...")
         serial.expect("Enter netmask:", timeout=30)
         serial.sendline(netmask)
 
-        click.echo(f"[4/7] Waiting for TFTP server on {ip} (sent netmask {netmask})...")
+        click.echo(f"[4/8] Waiting for TFTP server on {ip} (sent netmask {netmask})...")
         serial.expect("Waiting for FIT image over TFTP", timeout=30)
     finally:
         serial.close()
 
     remote_name = os.path.basename(nixos_bootstrap_fit)
-    click.echo(f"[5/7] Uploading {nixos_bootstrap_fit} to {ip} via busybox tftp...")
+    click.echo(f"[5/8] Uploading {nixos_bootstrap_fit} to {ip} via busybox tftp...")
     rc = run_cmd(
         "busybox",
         ["tftp", "-p", "-l", nixos_bootstrap_fit, "-r", remote_name, ip],
@@ -166,9 +171,11 @@ def main(
     if rc != 0:
         raise click.ClickException(f"busybox tftp upload failed (exit {rc})")
 
-    wait_for_ssh(ip)
+    timeout = 180
+    click.echo(f"[6/8] Waiting for SSH at {ip}:22 (up to {int(timeout)}s)...")
+    wait_for_ssh(ip, timeout)
 
-    click.echo(f"[7/7] Running nixos-anywhere on root@{ip}...")
+    click.echo(f"[7/8] Running nixos-anywhere on root@{ip}...")
     env = os.environ.copy()
     env["SSHPASS"] = "bootstrap"
     rc = run_cmd(
@@ -181,13 +188,41 @@ def main(
             "disko,install",
             "--env-password",
             "--build-on",
-            "local" f"root@{ip}",
+            "local",
+            f"root@{ip}",
         ],
         timeout=None,
         env=env,
     )
     if rc != 0:
         raise click.ClickException(f"nixos-anywhere failed (exit {rc})")
+
+    click.echo(
+        f"[8/8] Copying and running openwrt-one-install-bootloader on root@{ip}..."
+    )
+    ssh_opts = ["-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null"]
+    copy_env = env.copy()
+    copy_env["NIX_SSHOPTS"] = " ".join(ssh_opts)
+    rc = run_cmd(
+        "sshpass",
+        ["-e", "nix-copy-closure", "--to", f"root@{ip}", install_bootloader],
+        timeout=None,
+        env=copy_env,
+    )
+    if rc != 0:
+        raise click.ClickException(f"nix-copy-closure failed (exit {rc})")
+
+    bootloader_bin = os.path.join(
+        install_bootloader, "bin", "openwrt-one-install-bootloader"
+    )
+    rc = run_cmd(
+        "sshpass",
+        ["-e", "ssh", *ssh_opts, f"root@{ip}", bootloader_bin],
+        timeout=None,
+        env=env,
+    )
+    if rc != 0:
+        raise click.ClickException(f"openwrt-one-install-bootloader failed (exit {rc})")
 
 
 if __name__ == "__main__":

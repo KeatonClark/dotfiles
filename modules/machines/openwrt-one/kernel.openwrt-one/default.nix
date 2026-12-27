@@ -1,4 +1,5 @@
 {
+  nixosBootstrap ? false,
   openwrtSrc,
   buildLinux,
   stdenv,
@@ -65,21 +66,27 @@ let
           > ./arch/arm64/configs/${defconfig}
       '';
 
-    postPatch = ''
-      # OpenWrt's jffs2/lzma patch uses relative include paths and a
-      # case-mismatched Types.h name, which breaks nixpkgs' out-of-tree build.
-      substituteInPlace lib/lzma/Makefile \
-        --replace-fail '-Iinclude/linux -Iinclude/linux/lzma -include types.h' \
-                       '-I$(srctree)/include/linux -I$(srctree)/include/linux/lzma -include $(srctree)/include/linux/lzma/Types.h'
+    postPatch =
+      ''
+        # OpenWrt's jffs2/lzma patch uses relative include paths and a
+        # case-mismatched Types.h name, which breaks nixpkgs' out-of-tree build.
+        substituteInPlace lib/lzma/Makefile \
+          --replace-fail '-Iinclude/linux -Iinclude/linux/lzma -include types.h' \
+                         '-I$(srctree)/include/linux -I$(srctree)/include/linux/lzma -include $(srctree)/include/linux/lzma/Types.h'
 
-      substituteInPlace fs/jffs2/Makefile \
-        --replace-fail '-Iinclude/linux -Ilib/lzma' \
-                       '-I$(srctree)/include/linux -I$(srctree)/lib/lzma'
+        substituteInPlace fs/jffs2/Makefile \
+          --replace-fail '-Iinclude/linux -Ilib/lzma' \
+                         '-I$(srctree)/include/linux -I$(srctree)/lib/lzma'
 
-      # Types.h is a 7-Zip SDK header; use the kernel header in this context.
-      substituteInPlace include/linux/lzma/Types.h \
-        --replace-fail '#include <stddef.h>' '#include <linux/types.h>'
-    '';
+        # Types.h is a 7-Zip SDK header; use the kernel header in this context.
+        substituteInPlace include/linux/lzma/Types.h \
+          --replace-fail '#include <stddef.h>' '#include <linux/types.h>'
+
+        cat ${./openwrt-one-remove-ubi-fit.dts.append} >> arch/arm64/boot/dts/mediatek/mt7981b-openwrt-one.dts
+      ''
+      + lib.optionalString nixosBootstrap ''
+        cat ${./openwrt-one-writable-bl2.dts.append} >> arch/arm64/boot/dts/mediatek/mt7981b-openwrt-one.dts
+      '';
 
     installPhase = ''
       mkdir $out
@@ -94,10 +101,14 @@ buildLinux {
   autoModules = false;
   ignoreConfigErrors = true;
 
-  structuredExtraConfig = with lib.kernel; {
-    RD_ZSTD = yes;
-    SQUASHFS_ZSTD = yes;
-    IP_PNP = lib.mkForce yes;
-    BLK_DEV_NVME = yes;
-  };
+  structuredExtraConfig =
+    with lib.kernel;
+    {
+      RD_ZSTD = yes;
+      SQUASHFS_ZSTD = yes;
+      BLK_DEV_NVME = yes;
+    }
+    // lib.optionalAttrs nixosBootstrap {
+      IP_PNP = lib.mkForce yes;
+    };
 }

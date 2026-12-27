@@ -41,6 +41,36 @@
               filter = lib.mkDefault dtbName;
             };
         };
+        system.build.openwrtOneInstallBootLoader =
+          let
+            cfg = config.hardware.openwrtOne;
+          in
+          pkgs.writeShellApplication {
+            name = "openwrt-one-install-bootloader";
+            runtimeInputs = with pkgs; [
+              coreutils
+              gawk
+              gnugrep
+              mtdutils
+            ];
+            text = ''
+              bl2_bin="${cfg.bl2}"
+              fip_bin="${cfg.fip}"
+              ${builtins.readFile ./openwrt-one-install-bootloader.sh}
+            '';
+          };
+      };
+      options.hardware.openwrtOne = {
+        bl2 = lib.mkOption {
+          type = lib.types.path;
+          default = "${pkgs.openwrtOneArmTrustedFirmware}/bl2.img";
+          description = "Path to the SPI-NAND/UBI BL2 image for OpenWrt One.";
+        };
+        fip = lib.mkOption {
+          type = lib.types.path;
+          default = "${pkgs.openwrtOneArmTrustedFirmware}/fip.bin";
+          description = "Path to the SPI-NAND/UBI FIP image for OpenWrt One.";
+        };
       };
     };
 
@@ -101,7 +131,7 @@
       };
     in
     {
-      openwrtOneKernel = final.callPackage ./kernel.openwrt-one.nix {
+      openwrtOneKernel = final.callPackage ./kernel.openwrt-one {
         inherit openwrtSrc;
       };
       openwrtOneUBoot = final.callPackage ./uboot.openwrt-one {

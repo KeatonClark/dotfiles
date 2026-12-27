@@ -47,6 +47,7 @@
           programs.actionlint.enable = true;
           programs.black.enable = true;
           programs.isort.enable = true;
+          programs.shfmt.enable = true;
         };
       };
     };

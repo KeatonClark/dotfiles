@@ -65,8 +65,3 @@ CONFIG_MTK_POWER_DOMAIN=y
 CONFIG_DM_SERIAL=y
 CONFIG_SERIAL_RX_BUFFER=y
 CONFIG_MTK_SERIAL=y
-
-# Debugging options for initial bring-up (safe to delete later)
-CONFIG_CMD_DM=y
-CONFIG_CMD_CLK=y
-CONFIG_CMD_PINMUX=y

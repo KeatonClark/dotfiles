@@ -1,0 +1,9 @@
+&spi0 {
+	flash@0 {
+		partitions {
+			partition@0 {
+				/delete-property/ read-only;
+			};
+		};
+	};
+};

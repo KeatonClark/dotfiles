@@ -33,6 +33,8 @@ let
         "${config.system.build.diskoScript}"
         "--nixos-system"
         "${config.system.build.toplevel}"
+        "--install-bootloader"
+        "${config.system.build.openwrtOneInstallBootLoader}"
       ];
     in
     buildPkgs.writeShellApplication {
@@ -41,6 +43,7 @@ let
         mtk-uartboot
         busybox
         openssh
+        sshpass
         nixos-anywhere
       ];
       text = ''
@@ -61,7 +64,9 @@ let
         system.stateVersion = config.system.stateVersion;
         services.getty.autologinUser = "root";
         boot = {
-          kernelPackages = pkgs.linuxPackagesFor pkgs.openwrtOneKernel;
+          kernelPackages = pkgs.linuxPackagesFor (
+            pkgs.openwrtOneKernel.override { nixosBootstrap = true; }
+          );
           initrd = {
             systemd = {
               emergencyAccess = true;
