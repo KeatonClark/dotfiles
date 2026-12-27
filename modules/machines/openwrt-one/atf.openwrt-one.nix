@@ -7,9 +7,9 @@
   fetchFromGitHub,
   openwrtSrc,
   openwrtOneUBoot,
-  ubootTools,
   openssl,
   dtc,
+  buildPackages,
 }:
 buildArmTrustedFirmware {
   src = fetchFromGitHub {
@@ -41,7 +41,7 @@ buildArmTrustedFirmware {
       "BUILD_SUBTARGET=filogic"
       "BL33=${openwrtOneUBoot.override { inherit nixosBootstrap; }}/u-boot-dtb.bin"
       "USE_MKIMAGE=1"
-      "MKIMAGE=${ubootTools}/bin/mkimage"
+      "MKIMAGE=${buildPackages.ubootTools}/bin/mkimage"
       "DRAM_USE_DDR4=1"
       "bl2"
       "fip"

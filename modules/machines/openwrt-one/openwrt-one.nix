@@ -49,6 +49,7 @@
       self.modules.nixos.openwrtOne
       inputs.disko.nixosModules.disko
       {
+        services.getty.autologinUser = "root";
         nixpkgs.buildPlatform = "x86_64-linux";
         disko.devices.disk.nvme = {
           device = "/dev/disk/by-id/nvme-SKHynix_HFM512GD3HX015N_FYB5N002213805412";
