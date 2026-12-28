@@ -225,8 +225,7 @@ in
 {
   config = {
     system.build = {
-      inherit nixosBootstrap openwrtOneBootstrapFit;
-      nixosBootstrapSystem = bootstrapSystem.config.system.build;
+      inherit nixosBootstrap;
     };
   };
   options.hardware.openwrtOne.nixosBootstrap = {

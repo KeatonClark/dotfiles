@@ -4,3 +4,6 @@
 
 ## Packages
 - [mariner (neovim)](./packages/mariner/README.md)
+
+## Machine Support
+- [Openwrt One](./modules/machines/openwrt-one/README.md)
