@@ -1,0 +1,16 @@
+/ {
+	chosen {
+		/delete-property/ rootdisk;
+	};
+};
+
+&spi0 {
+	flash@0 {
+		partitions {
+			partition@580000 {
+				/delete-property/ compatible;
+				/delete-node/ volumes;
+			};
+		};
+	};
+};

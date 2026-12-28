@@ -1,0 +1,16 @@
+loadaddr=0x46000000
+pxefile_addr_r=0x45e00000
+kernel_addr_r=0x46000000
+fdt_addr_r=0x4a000000
+ramdisk_addr_r=0x4a100000
+fdtfile=mediatek/mt7981b-openwrt-one.dtb
+bootdelay=0
+preboot=led white on ; led green off ; led red off
+boot_failed=led white off ; led green off ; led red on
+boot_success=led white off ; led green on ; led red off
+bootcmd=run nvme_boot
+nvme_boot=if pci enum && nvme scan ; then \
+		run boot_success ; \
+		sysboot nvme 0:1 any $pxefile_addr_r /boot/extlinux/extlinux.conf ; \
+	fi ; \
+	run boot_failed

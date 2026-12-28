@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  Checks:
+  Build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,27 +23,8 @@ jobs:
       - name: Check flake
         run: nix flake check
 
-  Mariner:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: wimpysworld/nothing-but-nix@main
-      - uses: DeterminateSystems/nix-installer-action@main
-      - uses: DeterminateSystems/magic-nix-cache-action@main
-
       - name: Build mariner x86_64-linux
         run: nix build .#packages.x86_64-linux.mariner
-
-  Hardtack:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: wimpysworld/nothing-but-nix@main
-      - uses: DeterminateSystems/nix-installer-action@main
-      - uses: DeterminateSystems/magic-nix-cache-action@main
-
-      - name: Build hardtack
-        run: nix build .\#nixosConfigurations.hardtack.config.system.build.toplevel
 
       - name: Build hardtack tarball
         run: nix build .\#nixosConfigurations.hardtack.config.system.build.tarballBuilder && sudo ./result/bin/nixos-wsl-tarball-builder ./hardtack.wsl
@@ -53,14 +34,6 @@ jobs:
           path: ./hardtack.wsl
           archive: false
           if-no-files-found: error
-
-  Harbourmaster:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: wimpysworld/nothing-but-nix@main
-      - uses: DeterminateSystems/nix-installer-action@main
-      - uses: DeterminateSystems/magic-nix-cache-action@main
 
       - name: Build harbourmaster
         run: nix build .\#nixosConfigurations.harbourmaster.config.system.build.toplevel
